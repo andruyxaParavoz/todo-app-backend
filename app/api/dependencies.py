@@ -13,6 +13,6 @@ def get_task_service(db: Session = Depends(get_db)):
 
 def get_category_service(db: Session = Depends(get_db)):
     """Функция для инъекции зависимости CategoryService"""
-    return CategoryService(db)
+    return CategoryService(db, cache_redis_url=get_settings().REDIS_URL)
 
 
