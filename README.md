@@ -30,6 +30,7 @@ REST API для менеджера задач с категориями. Нап�
 
 - **Python 3.14**, **FastAPI**, **Uvicorn**
 - **SQLAlchemy 2** (ORM) и **PostgreSQL 18**
+- **Redis 7** для кэширования списков задач и категорий
 - **Pydantic v2**
 - **Docker** и **Docker Compose**
 
@@ -51,6 +52,7 @@ flowchart LR
     S --> Rep[repositories]
     Rep --> M[models]
     M --> DB[(PostgreSQL)]
+    S --> Cache[(Redis)]
     Sch[[schemas]] -.-> R
     S -. исключения TaskNotFound, CategoryNotFound .-> R
 ```
@@ -65,6 +67,8 @@ flowchart LR
 
 Зависимости (сессия БД и сервисы) передаются через `Depends`.
 
+Redis хранит результаты `GET /tasks` и `GET /categories` под отдельными ключами до одного часа. После создания, изменения или удаления записи кэш соответствующего списка сбрасывается. Если записи в кэше нет или Redis недоступен, список загружается из PostgreSQL.
+
 ## Структура проекта
 
 <details>
@@ -76,6 +80,7 @@ todo-app-backend/
 │   ├── api/
 │   │   ├── routers/        # эндпоинты /tasks и /categories
 │   │   └── dependencies.py # внедрение сервисов
+│   ├── cache/redis.py      # кэш списков в Redis
 │   ├── core/config.py      # настройки из переменных окружения
 │   ├── db/session.py       # подключение к БД
 │   ├── models/             # ORM-модели
@@ -112,6 +117,8 @@ todo-app-backend/
    docker compose up -d --build
    ```
 
+   Compose также запускает Redis. Бэкенд подключается к нему по адресу `redis://redis:6379/0` внутри сети Compose.
+
 4. Откройте документацию API: <http://localhost:8080/docs>
 
 Остановить проект можно командой `docker compose stop`, а остановить и удалить контейнеры — `docker compose down`. Данные базы при этом сохраняются в volume `pgdata`.
@@ -137,12 +144,15 @@ uvicorn app.main:app --port 8080 --reload
 
 Адрес базы задаётся переменной окружения `DATABASE_URL`. Если она не задана, используется `postgresql+psycopg://postgres:admin@localhost:15432/postgres`.
 
+При локальном запуске для кэширования можно использовать отдельно запущенный Redis по адресу из `REDIS_URL`.
+
 ## Переменные окружения
 
 | Переменная | Использование | Описание |
 |---|---|---|
 | `POSTGRES_PASSWORD` | `.env`, docker-compose | пароль пользователя `postgres` |
 | `DATABASE_URL` | бэкенд | строка подключения к PostgreSQL |
+| `REDIS_URL` | бэкенд | адрес Redis (по умолчанию `redis://localhost:6379/0`) |
 
 ## API
 
