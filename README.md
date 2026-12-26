@@ -7,6 +7,7 @@ REST API для менеджера задач с категориями. Нап�
 [![Python](https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
 [![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.x-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
 <br>
 [![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?style=for-the-badge&logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
@@ -46,15 +47,20 @@ REST API для менеджера задач с категориями. Нап�
 
 
 ```mermaid
-flowchart LR
-    C([HTTP-запрос]) --> R[routers]
-    R --> S[services]
-    S --> Rep[repositories]
-    Rep --> M[models]
-    M --> DB[(PostgreSQL)]
-    S --> Cache[(Redis)]
-    Sch[[schemas]] -.-> R
-    S -. исключения TaskNotFound, CategoryNotFound .-> R
+flowchart TB
+    C([HTTP-клиент]) -->|Запрос| R["Роутеры FastAPI"]
+    R --> S["Сервисы задач и категорий"]
+    R -.-> Sch["Схемы Pydantic"]
+    S -.-> Sch
+
+    S -->|"Кэш списков"| Cache["Адаптер Redis"]
+    Cache --> Redis[(Redis)]
+
+    S -->|"Промах кэша или запись"| Rep["Репозитории"]
+    Rep -.-> M["ORM-модели"]
+    Rep -->|Запросы| Session["Сессия SQLAlchemy"]
+    S -->|"commit()"| Session
+    Session --> DB[(PostgreSQL)]
 ```
 
 | Слой | Директория | Задача |
